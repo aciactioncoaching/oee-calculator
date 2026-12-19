@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free OEE Calculator — OEE Software for Manufacturing | ACI / TQM</title>
+<meta name="description" content="Free OEE calculator for manufacturing: calculate Availability, Performance, Quality and Overall Equipment Effectiveness (OEE) from your shift data in seconds.">
+<style>
+  :root{--ink:#14213d;--accent:#f59e0b;--bg:#f6f7f9;--card:#fff;--muted:#5b6472;--line:#e3e6ec}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--ink);color:#fff;padding:28px 20px} header .wrap,main{max-width:920px;margin:0 auto}
+  h1{margin:0 0 8px;font-size:30px} header p{margin:0;color:#cbd5e1;max-width:640px;line-height:1.5}
+  main{padding:24px 20px 40px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px} label:first-child{margin-top:0}
+  input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;font-size:16px}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .big{font-size:52px;font-weight:800;line-height:1} .big span{font-size:22px;color:var(--muted)}
+  .row{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .row:last-child{border-bottom:0} .bar{height:10px;background:#edf0f4;border-radius:99px;overflow:hidden;margin:14px 0 4px}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+  .note{font-size:14px;color:var(--muted);line-height:1.6} .err{color:#b91c1c;font-size:14px;min-height:20px}
+  footer{max-width:920px;margin:0 auto;padding:0 20px 32px;color:var(--muted);font-size:13px}
+  a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Free OEE Calculator</h1>
+  <p>Calculate Overall Equipment Effectiveness for a shift or a production run — Availability × Performance × Quality. No sign-up, nothing is sent anywhere; the calculation runs in your browser.</p>
+</div></header>
+<main>
+  <div class="grid">
+    <section class="card" aria-label="Inputs">
+      <label for="planned">Planned production time (minutes)</label>
+      <input id="planned" type="number" min="0" step="any" value="480">
+      <div class="hint">Shift length minus planned breaks and planned maintenance.</div>
+
+      <label for="stops">Unplanned stops (minutes)</label>
+      <input id="stops" type="number" min="0" step="any" value="45">
+      <div class="hint">Breakdowns, changeover overruns, waiting for material, minor stops you record.</div>
+
+      <label for="cycle">Ideal cycle time (seconds per unit)</label>
+      <input id="cycle" type="number" min="0" step="any" value="30">
+      <div class="hint">The fastest sustainable time to make one unit.</div>
+
+      <label for="total">Total units produced</label>
+      <input id="total" type="number" min="0" step="any" value="720">
+
+      <label for="good">Good units (first pass, no rework)</label>
+      <input id="good" type="number" min="0" step="any" value="680">
+      <p class="err" id="err" role="alert"></p>
+    </section>
+
+    <section class="card" aria-label="Result">
+      <div class="hint" style="margin:0 0 6px">Your OEE</div>
+      <div class="big"><span id="oee">–</span><span>%</span></div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="row"><span>Availability</span><strong id="avail">–</strong></div>
+      <div class="row"><span>Performance</span><strong id="perf">–</strong></div>
+      <div class="row"><span>Quality</span><strong id="qual">–</strong></div>
+      <div class="row"><span>Run time</span><strong id="run">–</strong></div>
+      <div class="row"><span>Fully productive time</span><strong id="fpt">–</strong></div>
+      <p class="note" id="read"></p>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:18px">
+    <h2 style="margin-top:0">How OEE is calculated</h2>
+    <p class="note"><strong>Availability</strong> = run time ÷ planned production time. <strong>Performance</strong> = (ideal cycle time × total units) ÷ run time. <strong>Quality</strong> = good units ÷ total units. <strong>OEE</strong> = Availability × Performance × Quality. An OEE of 85% (roughly 90% × 95% × 99.9%) is the classic “world-class” benchmark for discrete manufacturing; most plants start far below it, which is exactly where the improvement potential sits.</p>
+    <p class="note">Want OEE measured automatically, line by line and shift by shift, instead of by hand? That is what OEE software for manufacturing does — see <a href="https://tqm.be/">tqm.be</a>.</p>
+  </section>
+</main>
+<footer>Free OEE calculator by ACI / TQM — OEE software for manufacturing.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const pct=x=>(x*100).toFixed(1)+'%';
+function calc(){
+  const planned=+$('planned').value, stops=+$('stops').value, cycle=+$('cycle').value,
+        total=+$('total').value, good=+$('good').value, err=$('err');
+  const run=planned-stops;
+  let msg='';
+  if(!(planned>0)) msg='Planned production time must be above zero.';
+  else if(stops<0||run<=0) msg='Unplanned stops must be less than planned production time.';
+  else if(!(cycle>0)) msg='Ideal cycle time must be above zero.';
+  else if(!(total>0)) msg='Total units must be above zero.';
+  else if(good<0||good>total) msg='Good units cannot be more than total units.';
+  err.textContent=msg;
+  if(msg){['oee','avail','perf','qual','run','fpt'].forEach(i=>$(i).textContent='–');$('bar').style.width='0';$('read').textContent='';return;}
+  const avail=run/planned;
+  const perf=Math.min(1,(cycle*total)/(run*60)); // cap at 100%: a faster-than-ideal rate means the ideal cycle time is set too slow
+  const qual=good/total;
+  const oee=avail*perf*qual;
+  $('oee').textContent=(oee*100).toFixed(1);
+  $('avail').textContent=pct(avail); $('perf').textContent=pct(perf); $('qual').textContent=pct(qual);
+  $('run').textContent=run.toFixed(0)+' min';
+  $('fpt').textContent=(planned*oee).toFixed(0)+' min';
+  $('bar').style.width=Math.min(100,oee*100)+'%';
+  const weakest=[['Availability',avail],['Performance',perf],['Quality',qual]].sort((a,b)=>a[1]-b[1])[0];
+  $('read').textContent='Your biggest loss is '+weakest[0]+' at '+pct(weakest[1])+'. Out of '+planned.toFixed(0)+' planned minutes, only '+(planned*oee).toFixed(0)+' minutes were fully productive.';
+}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));
+calc();
+</script>
+</body>
+</html>
